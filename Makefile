@@ -8,3 +8,8 @@ day1:
 day2:
 	@echo "Running Day 2"
 	@go run cmd/day2/main.go
+
+.PHONY: day3
+day3:
+	@echo "Running Day 3"
+	@go run cmd/day3/main.go
