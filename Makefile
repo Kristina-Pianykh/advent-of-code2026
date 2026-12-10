@@ -13,3 +13,13 @@ day2:
 day3:
 	@echo "Running Day 3"
 	@go run cmd/day3/main.go
+
+.PHONY: day4
+day4:
+	@echo "Running Day 4"
+	@go run cmd/day4/main.go
+
+.PHONY: day5
+day5:
+	@echo "Running Day 5"
+	@go run ./cmd/day5
