@@ -8,33 +8,40 @@ import (
 	"strings"
 )
 
-func main() {
-	set := []string{"6", "bksp", "*8", "9", "1->9", "0->4", "/3", "*9", "oct"}
-	k := 3
+//	{
+//		//level
+//		1:
+//			// hash the sequnce of button presses to the resolved value
+//		  57d51a06.. : "1835"
+//		  eab24675.. : "348"
+//		...
+//	}
+var cache map[int]map[int]string
 
-	outputs := [][]string{}
+// 34872467
+func main() {
+	cache = make(map[int]map[int]string, 100)
+	// set := []string{"6", "bksp", "*8", "9", "1->9", "0->4", "/3", "*9", "oct"}
+	set := []string{"9", "*9", "/2", "1->9", "oct", "bksp"}
+	k := 12
+
+	outputs := []string{}
 	for i := 1; i <= k; i++ {
-		// output := generateCombinations(set, i)
+		fmt.Printf("i: %d\n", i)
 		output := genPermutations(set, i)
 		outputs = append(outputs, output...)
 	}
 
-	// fmt.Printf("arr: %v\n", output)
-
 	ress := []string{}
 
 	for _, o := range outputs {
-		// if i != 2 {
-		// 	continue
-		// }
-		// fmt.Printf("output: %v\n", output[i])
-		res := parse(o)
-		fmt.Printf("%s: %v\n", res, o)
-		// fmt.Printf("result: %q\n", res)
-		if !slices.Contains(ress, res) {
-			ress = append(ress, res)
+		if !slices.Contains(ress, o) {
+			// fmt.Printf("%v\n", o)
+			ress = append(ress, o)
 		}
 	}
+
+	fmt.Printf("len(outputs): %d\n", len(ress)) // 120 | 96?
 
 	total := 0
 	for _, v := range ress {
@@ -46,7 +53,7 @@ func main() {
 		total += intV
 	}
 
-	fmt.Printf("totaL: %d\n", total)
+	fmt.Printf("total: %d\n", total)
 }
 
 func parse(input []string) string {

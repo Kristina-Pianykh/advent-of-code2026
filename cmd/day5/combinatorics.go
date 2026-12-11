@@ -1,46 +1,41 @@
 package main
 
-func generateCombinations(set []string, dimension int) [][]string {
-	output := [][]string{}
-	currentOutput := []string{}
-	addNextItem(set, dimension, currentOutput, &output)
-	// fmt.Printf("output in gen combis: %v\n", output)
-	return output
-}
-
-func addNextItem(set []string, dimension int, currentOutput []string, output *[][]string) {
-	if dimension == 0 {
-		newOutput := make([]string, len(currentOutput))
-		copy(newOutput, currentOutput)
-		*output = append(*output, newOutput)
-		// fmt.Printf("output: %v\n", output)
-	} else {
-		for i := range len(set) {
-			currentOutput = append(currentOutput, set[i])
-			addNextItem(set, dimension-1, currentOutput, output)
-			currentOutput = currentOutput[:len(currentOutput)-1]
-		}
-	}
-}
-
-// mine
-func genPermutations(set []string, k int) [][]string {
+func genPermutations(set []string, k int) []string {
 	return dive(set, k, []string{})
 }
 
-func dive(set []string, k int, currentOutput []string) [][]string {
+func dive(set []string, k int, currentOutput []string) []string {
+	v := parse(currentOutput)
+
 	if len(currentOutput) == k {
-		output := make([]string, len(currentOutput))
-		copy(output, currentOutput)
-		return [][]string{output}
+		return []string{v}
 	}
 
-	outputs := [][]string{}
+	outputs := []string{}
 	for _, v := range set {
 		currentOutput = append(currentOutput, v)
+		if parsedV := parse(currentOutput); len(parsedV) > 4 {
+			// reset
+			currentOutput = currentOutput[:len(currentOutput)-1]
+			continue
+		}
+
 		outputs = append(outputs, dive(set, k, currentOutput)...)
+		// reset
 		currentOutput = currentOutput[:len(currentOutput)-1]
 	}
 
 	return outputs
 }
+
+// var hasher hash.Hash = sha256.New()
+//
+// func hashV(input []string) int {
+// 	v := strings.Join(input, "")
+// 	n, err := hasher.Write([]byte(v))
+// 	if err != nil {
+// 		log.Fatal(err)
+// 	}
+//
+// 	return n
+// }
