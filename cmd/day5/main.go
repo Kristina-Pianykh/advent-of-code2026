@@ -2,61 +2,47 @@ package main
 
 import (
 	"fmt"
-	"log"
-	"slices"
 	"strconv"
 	"strings"
 )
 
-//	{
-//		//level
-//		1:
-//			// hash the sequnce of button presses to the resolved value
-//		  57d51a06.. : "1835"
-//		  eab24675.. : "348"
-//		...
-//	}
-var cache map[int]map[int]string
+var cache map[int]struct{} = map[int]struct{}{}
 
-// 34872467
 func main() {
-	cache = make(map[int]map[int]string, 100)
-	// set := []string{"6", "bksp", "*8", "9", "1->9", "0->4", "/3", "*9", "oct"}
-	set := []string{"9", "*9", "/2", "1->9", "oct", "bksp"}
-	k := 12
+	set := []string{"6", "bksp", "*8", "9", "1->9", "0->4", "/3", "*9", "oct"}
 
-	outputs := []string{}
-	for i := 1; i <= k; i++ {
-		fmt.Printf("i: %d\n", i)
-		output := genPermutations(set, i)
-		outputs = append(outputs, output...)
-	}
-
-	ress := []string{}
-
-	for _, o := range outputs {
-		if !slices.Contains(ress, o) {
-			// fmt.Printf("%v\n", o)
-			ress = append(ress, o)
-		}
-	}
-
-	fmt.Printf("len(outputs): %d\n", len(ress)) // 120 | 96?
-
-	total := 0
-	for _, v := range ress {
-		intV, err := strconv.Atoi(v)
-		if err != nil {
-			log.Fatal(err)
-		}
-
-		total += intV
-	}
-
-	fmt.Printf("total: %d\n", total)
+	fmt.Printf("part 1: %d\n", solve1(set))
+	fmt.Printf("part 2: %d\n", solve2(set))
 }
 
-func parse(input []string) string {
+func solve1(set []string) int {
+	k := 3
+
+	outputs := map[int]struct{}{}
+	for i := 1; i <= k; i++ {
+		dive1(set, i, -1, []string{}, outputs)
+	}
+
+	total := 0
+	for k := range outputs {
+		total += k
+	}
+
+	return total
+}
+
+func solve2(set []string) int {
+	dive2(set, -1, []string{"0"})
+
+	total := 0
+	for k := range cache {
+		total += k
+	}
+
+	return total
+}
+
+func parse(input []string) int {
 	res := "0"
 	for _, v := range input {
 		if _, err := strconv.Atoi(v); err == nil {
@@ -68,7 +54,6 @@ func parse(input []string) string {
 			res = res + v
 		}
 
-		// fmt.Printf("res: %s, v: %s\n", res, v)
 		switch {
 		case strings.Compare(v, "bksp") == 0:
 			if len(res) > 1 {
@@ -102,9 +87,10 @@ func parse(input []string) string {
 	}
 
 	if len(res) > 1 {
-		return strings.TrimPrefix(res, "0")
+		return strToInt(strings.TrimPrefix(res, "0"))
 	}
-	return res
+
+	return strToInt(res)
 }
 
 func strToInt(v string) int {

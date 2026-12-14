@@ -1,41 +1,41 @@
 package main
 
-func genPermutations(set []string, k int) []string {
-	return dive(set, k, []string{})
-}
+func dive2(set []string, prevVal int, currentOutput []string) {
+	newVal := parse(currentOutput)
 
-func dive(set []string, k int, currentOutput []string) []string {
-	v := parse(currentOutput)
+	_, seen := cache[newVal]
+	noChange := prevVal == newVal
+	tooBig := newVal >= 10000
 
-	if len(currentOutput) == k {
-		return []string{v}
+	if seen || noChange || tooBig {
+		return
 	}
 
-	outputs := []string{}
+	cache[newVal] = struct{}{}
+
 	for _, v := range set {
 		currentOutput = append(currentOutput, v)
-		if parsedV := parse(currentOutput); len(parsedV) > 4 {
-			// reset
-			currentOutput = currentOutput[:len(currentOutput)-1]
-			continue
-		}
-
-		outputs = append(outputs, dive(set, k, currentOutput)...)
-		// reset
+		dive2(set, newVal, currentOutput)
 		currentOutput = currentOutput[:len(currentOutput)-1]
 	}
-
-	return outputs
 }
 
-// var hasher hash.Hash = sha256.New()
-//
-// func hashV(input []string) int {
-// 	v := strings.Join(input, "")
-// 	n, err := hasher.Write([]byte(v))
-// 	if err != nil {
-// 		log.Fatal(err)
-// 	}
-//
-// 	return n
-// }
+func dive1(set []string, k, prevVal int, currentOutput []string, outputs map[int]struct{}) {
+	newVal := parse(currentOutput)
+
+	if prevVal == newVal {
+		return
+	}
+
+	if len(currentOutput) == k {
+		newVal := parse(currentOutput)
+		outputs[newVal] = struct{}{}
+		return
+	}
+
+	for _, v := range set {
+		currentOutput = append(currentOutput, v)
+		dive1(set, k, newVal, currentOutput, outputs)
+		currentOutput = currentOutput[:len(currentOutput)-1]
+	}
+}
