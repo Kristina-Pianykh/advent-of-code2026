@@ -40,7 +40,7 @@ func (q *queue) push(v int) {
 }
 
 func (q *queue) pop() int {
-	fmt.Printf("len(queue): %d\n", len(q.q))
+	// fmt.Printf("len(queue): %d\n", len(q.q))
 	n := q.q[0]
 	q.q = q.q[1:]
 	return n
@@ -50,19 +50,8 @@ func (q *queue) String() string {
 	return fmt.Sprintf("%v", q.q)
 }
 
-type link struct {
-	prev    *link
-	current *node
-}
-
-func (l *link) String() string {
-	return fmt.Sprintf("current=[%s] prev=[%s]", l.current, l.prev)
-}
-
 func main() {
-	edges := pkg.ReadFileIntoStr("cmd/day6/example.txt")
-	// fmt.Println(lines[:10])
-	// fmt.Printf("len(lines): %d\n", len(lines))
+	edges := pkg.ReadFileIntoStr("cmd/day6/input.txt")
 
 	graph := graph{}
 	for _, edge := range edges {
@@ -71,37 +60,76 @@ func main() {
 
 	validateMap(graph)
 
-	for id, n := range graph {
-		fmt.Printf("%d: %s\n", id, n)
-	}
-	//
-	// fmt.Printf("len(nodes): %d\n", len(nodes))
 	corners := findCorners(graph)
-	fmt.Printf("coners: %v\n", corners)
+	fmt.Printf("corners: %v\n", corners)
 
-	fmt.Printf("start: %d, dest: %d\n", corners[0], corners[1])
-	linkedList := shortestPath(graph[corners[0]], graph[corners[1]], graph)
-	for i, v := range linkedList {
-		fmt.Printf("%d: %s\n", i, v)
+	type corner struct {
+		id           int
+		diagID       int
+		adjIDs       []int
+		diagonalDist int
 	}
-	// fmt.Printf("%s\n", walkLinkedList(linkedList))
+
+	c := &corner{id: corners[0]}
+	dists := map[int]int{}
+	start := graph[corners[0]]
+
+	var diagID, maxDist int
+	for i := 1; i < len(corners); i++ {
+		id := corners[i]
+		dest := graph[id]
+		dist := shortestPath(start, dest, graph)
+		dists[id] = dist[dest.id]
+
+		if dists[id] > maxDist {
+			maxDist = dists[id]
+			diagID = id
+		}
+	}
+
+	c.diagID = diagID
+	c.adjIDs = []int{}
+	c.diagonalDist = maxDist
+	for id := range dists {
+		if id != c.diagID {
+			c.adjIDs = append(c.adjIDs, id)
+		}
+	}
+
+	dist1 := shortestPath(graph[c.id], graph[c.diagID], graph)
+	dist2 := shortestPath(graph[c.adjIDs[0]], graph[c.adjIDs[1]], graph)
+
+	center := []int{}
+	for id, d := range dist2 {
+		if d < 0 {
+			continue
+		}
+		if d == c.diagonalDist/2 && dist1[id] == c.diagonalDist/2 && !slices.Contains(center, id) {
+			center = append(center, id)
+		}
+	}
+
+	if len(center) != 1 {
+		log.Fatalf("expected one center, got %v\n", center)
+	}
+	fmt.Printf("center: %v\n", center)
 }
 
-func shortestPath(s, d *node, g graph) []*link {
+func shortestPath(s, d *node, g graph) map[int]int {
 	visited := map[int]bool{}
+	dist := map[int]int{}
 	for k := range g {
 		visited[k] = false
+		dist[k] = -1
 	}
 
-	linkedList := []*link{}
 	queue := &queue{q: []int{}}
 
-	var prev *link = nil
-
 	queue.push(s.id)
+	dist[s.id] = 0
+
 	for !queue.isEmpty() {
 		n := g[queue.pop()]
-		fmt.Printf("visiting node %s\n", n)
 
 		if visited[n.id] {
 			continue
@@ -110,52 +138,20 @@ func shortestPath(s, d *node, g graph) []*link {
 		visited[n.id] = true
 
 		if n.id == d.id {
-			l := link{current: n, prev: prev}
-			linkedList = append(linkedList, &l)
 			break
 		}
 
-		fmt.Printf("neighbors: %v\n", n.neighbors)
 		for _, neighbor := range n.neighbors {
 			if visited[neighbor.id] {
 				continue
 			}
 
-			l := link{current: n, prev: prev}
-			linkedList = append(linkedList, &l)
+			dist[neighbor.id] = dist[n.id] + 1
 			queue.push(neighbor.id)
-			// fmt.Printf("queue: %s\n", queue)
-		}
-
-		prev = &link{current: n, prev: prev}
-
-		fmt.Printf("state of the queue: %s\n", queue)
-	}
-
-	return linkedList
-}
-
-func walkLinkedList(lst []*link, endID int) []int {
-	var end *link
-	for _, l := range lst {
-		if l.current.id == endID {
-			end = l
-			break
 		}
 	}
 
-	if end == nil {
-		log.Fatal("must have end node")
-	}
-
-	path := []int{}
-	link := end
-	for link.prev != nil {
-		link = link.prev
-		path = append(path, link.current.id)
-	}
-
-	return path
+	return dist
 }
 
 func findCorners(graph graph) []int {
@@ -190,7 +186,6 @@ func parseEdge(edge string, nodeMap map[int]*node) {
 	var nID int
 
 	for _, item := range strings.Split(edge, ",") {
-		// 6-9
 		if strings.Contains(item, "-") {
 			spl := strings.Split(item, "-")
 			if len(spl) != 2 {
@@ -213,10 +208,6 @@ func parseEdge(edge string, nodeMap map[int]*node) {
 		}
 	}
 
-	// fmt.Printf("head node: %v\n", nodeMap[nID])
-
-	// add neighbor nodes to the map
-	// 861-93,765,996,1430
 	for _, neighbor := range nodeMap[nID].neighbors {
 		if _, exist := nodeMap[neighbor.id]; !exist {
 			nodeMap[neighbor.id] = neighbor
@@ -230,9 +221,6 @@ func parseEdge(edge string, nodeMap map[int]*node) {
 		if !slices.Contains(ids, nID) {
 			nodeMap[neighbor.id].neighbors = append(nodeMap[neighbor.id].neighbors, nodeMap[nID])
 		}
-
-		// fmt.Printf("\tneighbor initialized: %s\n", nodeMap[neighbor.id])
-		// fmt.Printf("\thead node neighbor: %v\n", nodeMap[neighbor.id])
 	}
 }
 
