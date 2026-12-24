@@ -28,3 +28,9 @@ day5:
 day6:
 	@echo "Running Day 6"
 	@go run ./cmd/day6
+
+
+.PHONY: day7
+day7:
+	@echo "Running Day 7"
+	@go run ./cmd/day7
